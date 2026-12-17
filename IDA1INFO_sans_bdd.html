@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IDA 1ère Année — Louis Le Grand Bouaké</title>
+  <style>
+    :root {
+      --bg: #0b0b0d;
+      --surface: #151519;
+      --surface-2: #1e1e24;
+      --accent: #b91c1c;
+      --accent-bright: #dc2626;
+      --gold: #eab308;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .urgent-banner {
+      display: none;
+      background: linear-gradient(90deg, #7f1d1d, #b91c1c);
+      color: #fff;
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.92rem;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.35);
+    }
+    .urgent-banner.active { display: block; }
+    .urgent-banner strong { color: var(--gold); }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 11, 13, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 64px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+    }
+
+    .brand-title { font-size: 0.85rem; font-weight: 700; }
+    .brand-sub { font-size: 0.72rem; color: var(--gold); }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      opacity: 0.85;
+    }
+    nav a:hover { opacity: 1; color: var(--gold); }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-red { background: var(--accent); color: #fff; }
+    .btn-red:hover { background: var(--accent-bright); }
+
+    .btn-gold { background: var(--gold); color: #111; }
+    .btn-gold:hover { filter: brightness(1.08); }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 55%, #18181b 100%);
+      padding: 44px 16px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin-bottom: 8px; }
+    .hero p { color: #f4f4f5; opacity: 0.92; margin-bottom: 20px; }
+
+    section { padding: 42px 0; }
+    .section-title {
+      text-align: center;
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+    }
+    .section-title span { color: var(--gold); }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card h3 { color: var(--gold); font-size: 1rem; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 0.9rem; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    thead th {
+      background: #991b1b;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    th.today-col, td.today-col {
+      background: rgba(234, 179, 8, 0.14);
+      border-left: 1px solid rgba(234, 179, 8, 0.45);
+      border-right: 1px solid rgba(234, 179, 8, 0.45);
+    }
+
+    thead th.today-col {
+      background: #ca8a04;
+      color: #111;
+    }
+
+    td.editable-slot {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    td.editable-slot:hover {
+      outline: 1px dashed var(--gold);
+      background: rgba(234, 179, 8, 0.22);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .filter-btn.active {
+      background: var(--gold);
+      color: #111;
+    }
+
+    .posts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .post-card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+
+    .post-body {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .post-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--gold);
+      gap: 8px;
+    }
+
+    .badge-urgent {
+      background: var(--accent-bright);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .post-actions {
+      margin-top: auto;
+      padding-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #adminPanel {
+      background: var(--surface);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 28px;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn.active {
+      background: var(--gold);
+      color: #111;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    textarea { min-height: 95px; resize: vertical; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      margin: 10px 0;
+    }
+    .check-row input { width: auto; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="urgentBanner" class="urgent-banner"></div>
+
+  <header>
+    <div class="container nav-wrap">
+      <a href="#top" class="brand">
+        <img src="logo.jpg" alt="Logo IDA 1ère Année" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-title">IDA 1ÈRE ANNÉE</div>
+          <div class="brand-sub">LOUIS LE GRAND • BOUAKÉ</div>
+        </div>
+      </a>
+
+      <nav>
+        <a href="#matieres">Matières</a>
+        <a href="#emploi">Emploi du temps</a>
+        <a href="#evenements">Événements</a>
+        <a href="#adminPanel" class="btn btn-gold">Publier / Modifier</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="top" class="hero">
+    <div class="container">
+      <h1>Classe IDA 1ère Année</h1>
+      <p>Informatique Développeur d’Applications — Salle ABOUBACAR</p>
+      <a href="#emploi" class="btn btn-red">Voir l’emploi du temps</a>
+    </div>
+  </section>
+
+  <section id="matieres">
+    <div class="container">
+      <h2 class="section-title">Nos <span>Matières</span></h2>
+      <div class="grid-3">
+        <div class="card"><h3>ALGO</h3><p>Algorithme — M. KONE</p></div>
+        <div class="card"><h3>LANGAGE</h3><p>Langage C — M. KONE</p></div>
+        <div class="card"><h3>DEV WEB</h3><p>Développement Web</p></div>
+        <div class="card"><h3>COMP. GLE</h3><p>Comptabilité Générale — M. OUATTARA K.</p></div>
+        <div class="card"><h3>SE / RESEAU</h3><p>Système d’Exploitation — M. ZOUMANA / M. INZA</p></div>
+        <div class="card"><h3>MATH GLE / MERISE</h3><p>M. YOBOUA / M. SYLLA</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="emploi">
+    <div class="container">
+      <h2 class="section-title">Emploi du Temps — <span>IDA 1A (Salle ABOUBACAR)</span></h2>
+      <p id="scheduleHint" style="text-align:center; color:var(--muted); margin-top:-14px; margin-bottom:16px; font-size:0.88rem;"></p>
+      <div class="table-wrap">
+        <table id="scheduleTable">
+          <thead>
+            <tr>
+              <th>HORAIRES</th>
+              <th data-day="1">LUNDI</th>
+              <th data-day="2">MARDI</th>
+              <th data-day="3">MERCREDI</th>
+              <th data-day="4">JEUDI</th>
+              <th data-day="5">VENDREDI</th>
+              <th data-day="6">SAMEDI</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="evenements">
+    <div class="container">
+      <h2 class="section-title">Événements &amp; <span>Informations</span></h2>
+      <p style="text-align:center; color:var(--muted); margin-top:-14px; margin-bottom:20px;">
+        Les dernières nouvelles de la classe IDA 1ère Année
+      </p>
+
+      <div class="filters">
+        <button class="btn btn-ghost filter-btn active" data-cat="ALL">Tout</button>
+        <button class="btn btn-ghost filter-btn" data-cat="Événement">Événements</button>
+        <button class="btn btn-ghost filter-btn" data-cat="Devoir">Devoirs</button>
+        <button class="btn btn-ghost filter-btn" data-cat="Vie de classe">Vie de classe</button>
+      </div>
+
+      <div id="postsGrid" class="posts-grid"></div>
+
+      <div id="adminPanel">
+        <div>
+          <h3 style="color:var(--gold);">Espace Infos &amp; Emploi du Temps</h3>
+          <small style="color:var(--muted);">Ajoutez des actualités ou mettez à jour les créneaux de la Salle ABOUBACAR.</small>
+        </div>
+
+        <div class="admin-tabs">
+          <button type="button" class="btn btn-ghost tab-btn active" data-tab="annoncesTab">Publier une Info</button>
+          <button type="button" class="btn btn-ghost tab-btn" data-tab="emploiTab">Modifier Emploi du Temps</button>
+        </div>
+
+        <div id="annoncesTab" class="admin-tab-content">
+          <form id="postForm">
+            <div class="form-grid">
+              <input type="text" id="postTitle" placeholder="Titre (ex. Devoir d'Algo)" required />
+              <select id="postCategory">
+                <option value="Événement">Événement</option>
+                <option value="Devoir">Devoir</option>
+                <option value="Vie de classe">Vie de classe</option>
+              </select>
+              <input type="text" id="postMeta" placeholder="Lieu ou date (ex. Bouaké • 18 Déc 2026)" />
+              <input type="file" id="postImageFile" accept="image/*" />
+            </div>
+
+            <div style="margin-top:12px;">
+              <input type="text" id="postSummary" placeholder="Court résumé affiché sur la carte" required />
+            </div>
+
+            <div style="margin-top:12px;">
+              <textarea id="postContent" placeholder="Détails complets de l'information pour la classe..." required></textarea>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="postUrgent" />
+              Afficher en bannière urgente en haut du site
+            </label>
+
+            <button type="submit" class="btn btn-gold">Publier pour toute la classe</button>
+            <span id="formFeedback" style="margin-left:10px; font-size:0.88rem; color:var(--gold);"></span>
+          </form>
+        </div>
+
+        <div id="emploiTab" class="admin-tab-content" style="display:none;">
+          <p style="color:var(--muted); font-size:0.88rem; margin-bottom:12px;">
+            Sélectionne un jour et un créneau horaire (ou clique directement sur une case du tableau ci-dessus).
+          </p>
+          <form id="scheduleForm">
+            <div class="form-grid">
+              <select id="slotDay">
+                <option value="1">Lundi</option>
+                <option value="2">Mardi</option>
+                <option value="3">Mercredi</option>
+                <option value="4">Jeudi</option>
+                <option value="5">Vendredi</option>
+                <option value="6">Samedi</option>
+              </select>
+              <select id="slotHour"></select>
+              <input type="text" id="slotSubject" placeholder="Matière / Activité (ex. ALGO ou PAUSE)" />
+              <input type="text" id="slotTeacher" placeholder="Professeur / Détail (ex. M. KONE)" />
+            </div>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <button type="submit" class="btn btn-gold">Enregistrer le créneau</button>
+              <button type="button" id="clearSlotBtn" class="btn btn-ghost">Vider la case</button>
+              <span id="scheduleFeedback" style="font-size:0.88rem; color:var(--gold);"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      Classe IDA 1ère Année — Institut Supérieur Louis Le Grand Bouaké — conçu par Abdoul Karim (ZEO)
+    </div>
+  </footer>
+
+  <!-- Modal Lire la suite -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3 id="detailTitle"></h3>
+        <button class="btn btn-ghost" id="closeDetailModal" type="button">✕</button>
+      </div>
+      <p id="detailMeta" style="color:var(--gold); font-size:0.82rem; margin-bottom:10px;"></p>
+      <img id="detailImg" style="width:100%; max-height:240px; object-fit:cover; border-radius:8px; margin-bottom:12px; display:none;" />
+      <p id="detailContent" style="white-space:pre-line;"></p>
+    </div>
+  </div>
+
+  <script>
+    const HOURS = [
+      "7H - 8H", "8H - 9H", "9H - 10H", "10H - 11H",
+      "11H - 12H", "12H - 13H", "13H - 14H", "14H - 15H",
+      "15H - 16H", "16H - 17H", "17H - 18H"
+    ];
+
+    const defaultScheduleMap = {
+      "1_7H - 8H": { matiere: "ALGO", prof: "M. KONE" },
+      "1_9H - 10H": { matiere: "LANGAGE", prof: "M. KONE" },
+      "1_12H - 13H": { matiere: "PAUSE", prof: "" },
+      "1_13H - 14H": { matiere: "PAUSE", prof: "" },
+      "1_14H - 15H": { matiere: "MATH GLE", prof: "" },
+      "1_17H - 18H": { matiere: "M. YOBOUA", prof: "" },
+
+      "3_7H - 8H": { matiere: "SE", prof: "M. ZOUMANA" },
+      "3_9H - 10H": { matiere: "TEEO", prof: "" },
+      "3_11H - 12H": { matiere: "M. FOFANA I.", prof: "" },
+      "3_12H - 13H": { matiere: "PAUSE", prof: "" },
+      "3_13H - 14H": { matiere: "PAUSE", prof: "" },
+
+      "4_7H - 8H": { matiere: "DEV WEB", prof: "" },
+      "4_9H - 10H": { matiere: "M. ZOUMANA", prof: "" },
+
+      "5_7H - 8H": { matiere: "COMP GLE", prof: "M. OUATTARA K." },
+      "5_9H - 10H": { matiere: "ANG", prof: "M. SYLLA" },
+      "5_14H - 15H": { matiere: "ATD", prof: "M. INZA" },
+
+      "6_7H - 8H": { matiere: "RESEAU", prof: "M. INZA" },
+      "6_9H - 10H": { matiere: "LOGICIEL", prof: "M. INZA" },
+      "6_12H - 13H": { matiere: "WEB DESIGN", prof: "M. SAMSON" },
+      "6_14H - 15H": { matiere: "MERISE", prof: "M. SYLLA" }
+    };
+
+    const initialPosts = [
+      {
+        id: "seed-1",
+        titre: "GRAND MATCH : IDA 1 VS IDA 2",
+        categorie: "Événement",
+        resume: "Ambiance de folie devant l'Institut Louis Le Grand ! Match amical plein de fair-play.",
+        contenu: "Ambiance de folie aujourd'hui devant l'Institut Louis Le Grand ! Nos IDA 1 ont affronté les IDA 2 dans un match amical plein de fair-play.",
+        image_url: "match.jpg",
+        lieu_ou_date: "15 Décembre • Bouaké",
+        est_urgent: false
+      },
+      {
+        id: "seed-2",
+        titre: "Devoir surveillé de Langage C",
+        categorie: "Devoir",
+        resume: "Devoir on dirait règlement de compte, révisez bien les bases et conditions.",
+        contenu: "Préparez bien vos prochains devoirs de Langage C et d'Algorithmique avec M. KONE.",
+        image_url: "langage.jpg",
+        lieu_ou_date: "14 Décembre",
+        est_urgent: false
+      },
+      {
+        id: "seed-3",
+        titre: "Garba party après la fin du match",
+        categorie: "Vie de classe",
+        resume: "Après le match, les joueurs ont décidé d'aller manger garba.",
+        contenu: "Moment convivial entre étudiants de la filière après la rencontre sportive.",
+        image_url: "garba.jpg",
+        lieu_ou_date: "Vie de classe",
+        est_urgent: false
+      }
+    ];
+
+    let allPosts = [...initialPosts];
+    let scheduleMap = { ...defaultScheduleMap };
+    let currentCategory = "ALL";
+
+    function notifyStudentView(detail) {
+      window.dispatchEvent(new CustomEvent("ida1:update", { detail }));
+    }
+
+    function initHourSelect() {
+      const select = document.getElementById("slotHour");
+      select.innerHTML = HOURS.map(h => `<option value="${h}">${h}</option>`).join("");
+    }
+
+    function renderSchedule() {
+      const tbody = document.getElementById("scheduleBody");
+      const today = new Date().getDay();
+      const hint = document.getElementById("scheduleHint");
+
+      hint.textContent = "Clique sur n'importe quelle case du tableau pour la modifier.";
+
+      tbody.innerHTML = HOURS.map(hour => {
+        const cells = [1, 2, 3, 4, 5, 6].map(day => {
+          const key = `${day}_${hour}`;
+          const slot = scheduleMap[key];
+          const isToday = day === today ? "today-col" : "";
+          const content = slot && slot.matiere
+            ? `${escapeHtml(slot.matiere)}${slot.prof ? `<br><small>${escapeHtml(slot.prof)}</small>` : ""}`
+            : "";
+
+          return `<td data-day="${day}" class="${isToday} editable-slot" onclick="selectSlotForEdit(${day}, '${escapeAttr(hour)}')">${content}</td>`;
+        }).join("");
+
+        return `<tr><td>${hour}</td>${cells}</tr>`;
+      }).join("");
+    }
+
+    window.selectSlotForEdit = function(day, hour) {
+      const slot = scheduleMap[`${day}_${hour}`] || { matiere: "", prof: "" };
+      document.getElementById("slotDay").value = String(day);
+      document.getElementById("slotHour").value = hour;
+      document.getElementById("slotSubject").value = slot.matiere || "";
+      document.getElementById("slotTeacher").value = slot.prof || "";
+      document.querySelector('.tab-btn[data-tab="emploiTab"]').click();
+      document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
+    };
+
+    function renderUrgentBanner() {
+      const urgent = allPosts.find(p => p.est_urgent);
+      const banner = document.getElementById("urgentBanner");
+      if (urgent) {
+        banner.innerHTML = `<strong>URGENT :</strong> ${escapeHtml(urgent.titre)} — ${escapeHtml(urgent.resume)}`;
+        banner.classList.add("active");
+      } else {
+        banner.classList.remove("active");
+      }
+    }
+
+    function renderPosts() {
+      const grid = document.getElementById("postsGrid");
+      const filtered = currentCategory === "ALL"
+        ? allPosts
+        : allPosts.filter(p => p.categorie === currentCategory);
+
+      grid.innerHTML = filtered.map(post => `
+        <article class="post-card">
+          ${post.image_url ? `<img src="${escapeAttr(post.image_url)}" alt="${escapeAttr(post.titre)}" onerror="this.style.display='none'" />` : ""}
+          <div class="post-body">
+            <div class="post-meta">
+              <span>${escapeHtml(post.lieu_ou_date || post.categorie || "Info")}</span>
+              ${post.est_urgent ? `<span class="badge-urgent">URGENT</span>` : `<span>${escapeHtml(post.categorie || "")}</span>`}
+            </div>
+            <h3>${escapeHtml(post.titre)}</h3>
+            <p style="color:var(--muted); font-size:0.9rem;">${escapeHtml(post.resume)}</p>
+            <div class="post-actions">
+              <button class="btn btn-red" type="button" onclick="openDetail('${post.id}')">Lire la suite</button>
+              <button class="btn btn-ghost" type="button" onclick="deletePost('${post.id}')">Supprimer</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.openDetail = function(id) {
+      const post = allPosts.find(p => String(p.id) === String(id));
+      if (!post) return;
+      document.getElementById("detailTitle").textContent = post.titre;
+      document.getElementById("detailMeta").textContent = `${post.categorie || ""} • ${post.lieu_ou_date || ""}`;
+      const img = document.getElementById("detailImg");
+      if (post.image_url) {
+        img.src = post.image_url;
+        img.style.display = "block";
+      } else {
+        img.style.display = "none";
+      }
+      document.getElementById("detailContent").textContent = post.contenu;
+      document.getElementById("detailModal").classList.add("open");
+    };
+
+    window.deletePost = function(id) {
+      if (!confirm("Supprimer cette publication ?")) return;
+      allPosts = allPosts.filter(p => String(p.id) !== String(id));
+      renderUrgentBanner();
+      renderPosts();
+      notifyStudentView({
+        posts: allPosts,
+        title: "Publication supprimée",
+        body: "Une information a été retirée de la page."
+      });
+    };
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeAttr(str = "") { return escapeHtml(str); }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".admin-tab-content").forEach(c => c.style.display = "none");
+        document.getElementById(btn.dataset.tab).style.display = "block";
+      });
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.cat;
+        renderPosts();
+      });
+    });
+
+    document.getElementById("closeDetailModal").addEventListener("click", () => {
+      document.getElementById("detailModal").classList.remove("open");
+    });
+
+    document.getElementById("postForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById("formFeedback");
+
+      let imageUrl = null;
+      const fileInput = document.getElementById("postImageFile");
+      if (fileInput.files && fileInput.files[0]) {
+        imageUrl = URL.createObjectURL(fileInput.files[0]);
+      }
+
+      const newPost = {
+        id: "local-" + Date.now(),
+        titre: document.getElementById("postTitle").value.trim(),
+        categorie: document.getElementById("postCategory").value,
+        lieu_ou_date: document.getElementById("postMeta").value.trim(),
+        resume: document.getElementById("postSummary").value.trim(),
+        contenu: document.getElementById("postContent").value.trim(),
+        image_url: imageUrl,
+        est_urgent: document.getElementById("postUrgent").checked
+      };
+
+      allPosts = [newPost, ...allPosts];
+      renderUrgentBanner();
+      renderPosts();
+      e.target.reset();
+      feedback.textContent = "Publié !";
+
+      notifyStudentView({
+        posts: allPosts,
+        title: newPost.est_urgent ? "URGENT — " + newPost.titre : newPost.titre,
+        body: newPost.resume
+      });
+    });
+
+    function saveScheduleSlot(matiere, prof) {
+      const feedback = document.getElementById("scheduleFeedback");
+      const jour = Number(document.getElementById("slotDay").value);
+      const horaire = document.getElementById("slotHour").value;
+      const key = `${jour}_${horaire}`;
+
+      scheduleMap[key] = { matiere: matiere.trim(), prof: prof.trim() };
+      renderSchedule();
+      feedback.textContent = "Créneau mis à jour !";
+
+      notifyStudentView({
+        schedule: { [key]: scheduleMap[key] },
+        title: "Emploi du temps mis à jour",
+        body: `${horaire} : ${matiere.trim() || "Créneau vidé"}${prof.trim() ? " (" + prof.trim() + ")" : ""}`
+      });
+    }
+
+    document.getElementById("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveScheduleSlot(
+        document.getElementById("slotSubject").value,
+        document.getElementById("slotTeacher").value
+      );
+    });
+
+    document.getElementById("clearSlotBtn").addEventListener("click", () => {
+      document.getElementById("slotSubject").value = "";
+      document.getElementById("slotTeacher").value = "";
+      saveScheduleSlot("", "");
+    });
+
+    initHourSelect();
+    renderSchedule();
+    renderUrgentBanner();
+    renderPosts();
+  </script>
+</body>
+</html>
